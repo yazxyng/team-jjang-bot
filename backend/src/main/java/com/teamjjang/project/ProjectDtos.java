@@ -5,11 +5,11 @@ import java.time.LocalDate;
 
 public final class ProjectDtos {
     private ProjectDtos() {}
-    public record Create(@NotBlank @Size(max = 100) String name, @NotNull @Size(max = 2000) String description, @NotNull @FutureOrPresent LocalDate deadline) {}
+    public record Create(@NotBlank @Size(max = 100) String name, @NotNull @Size(max = 2000) String description, @NotNull @FutureOrPresent LocalDate deadline, ProjectType type) {}
     public record Update(@NotBlank @Size(max=100) String name, @NotNull @Size(max=2000) String description){}
-    public record View(Long id, String name, String description, LocalDate deadline) {
+    public record View(Long id, String name, String description, LocalDate deadline, ProjectType type) {
         public static View from(Project project) {
-            return new View(project.getId(), project.getName(), project.getDescription(), project.getDeadline());
+            return new View(project.getId(), project.getName(), project.getDescription(), project.getDeadline(), project.getType());
         }
     }
 }

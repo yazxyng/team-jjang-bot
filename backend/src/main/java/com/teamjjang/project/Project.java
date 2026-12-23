@@ -14,9 +14,13 @@ public class Project {
     private String description;
     @Column(nullable = false)
     private LocalDate deadline;
+    // 기존 행에는 값이 없으므로 null을 허용하고 getter에서 ETC로 읽는다.
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private ProjectType type;
     protected Project() {}
-    public Project(String name, String description, LocalDate deadline) {
-        this.name = name; this.description = description; this.deadline = deadline;
+    public Project(String name, String description, LocalDate deadline, ProjectType type) {
+        this.name = name; this.description = description; this.deadline = deadline; this.type = type;
     }
     public Long getId() {
         return id;
@@ -29,6 +33,9 @@ public class Project {
     }
     public LocalDate getDeadline() {
         return deadline;
+    }
+    public ProjectType getType() {
+        return type == null ? ProjectType.ETC : type;
     }
     public void updateInfo(String name, String description){
         this.name=name;

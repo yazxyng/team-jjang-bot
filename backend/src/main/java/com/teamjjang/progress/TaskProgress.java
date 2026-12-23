@@ -19,12 +19,17 @@ public class TaskProgress {
     private String note;
     @Column(nullable = false)
     private Instant recordedAt;
+    /** 기록자가 직접 적은 남은 시간. 없으면 진행률로 어림한다. */
+    private Integer remainingHours;
     protected TaskProgress() {}
-    public TaskProgress(Task task, int percent, String note) {
+    public TaskProgress(Task task, int percent, String note, Integer remainingHours) {
         if (percent < 0 || percent > 100) throw new IllegalArgumentException("Invalid progress");
         this.task = task; this.percent = percent; this.note = note; this.recordedAt = Instant.now();
+        this.remainingHours = remainingHours;
     }
     public Long getId() { return id; }
+    public Long getTaskId() { return task.getId(); }
+    public Integer getRemainingHours() { return remainingHours; }
     public int getPercent() { return percent; }
     public String getNote() { return note; }
     public Instant getRecordedAt() { return recordedAt; }

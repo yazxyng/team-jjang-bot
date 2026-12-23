@@ -6,7 +6,9 @@ import com.teamjjang.member.MemberRepository;
 import com.teamjjang.progress.TaskProgress;
 import com.teamjjang.progress.TaskProgressRepository;
 import com.teamjjang.project.ProjectService;
+import com.teamjjang.risk.RiskService;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,7 +21,12 @@ public class TaskService {
     private final MemberRepository members;
     private final ProjectService projects;
     private final TaskProgressRepository progress;
-    public TaskService(TaskRepository tasks, MemberRepository members, ProjectService projects, TaskProgressRepository progress) {
+    private final TaskDependencyRepository dependencies;
+    private final RiskService risk;
+    public TaskService(TaskRepository tasks, MemberRepository members, ProjectService projects, TaskProgressRepository progress,
+                       TaskDependencyRepository dependencies, RiskService risk) {
+        this.dependencies=dependencies;
+        this.risk=risk;
         this.tasks=tasks;
         this.members=members;
         this.projects=projects;
@@ -34,18 +41,22 @@ public class TaskService {
     }
     @Transactional
     public TaskDtos.View create(Long projectId, TaskDtos.Create input) {
-        var project = projects.require(projectId);
+        var project = projects.lock(projectId);
         if (input.optimisticHours() > input.likelyHours() || input.likelyHours() > input.pessimisticHours()) {
             throw ApiException.badRequest("예상 시간은 낙관 ≤ 보통 ≤ 비관 순서여야 합니다.");
         }
         Member assignee = (input.assigneeId()==null) ? null : members.findByIdAndProject_Id(input.assigneeId(), projectId)
                 .orElseThrow(() -> ApiException.badRequest("담당자는 해당 프로젝트의 팀원이어야 합니다."));
-        return TaskDtos.View.from(tasks.save(new Task(project, assignee, input.title().trim(),
-                input.optimisticHours(), input.likelyHours(), input.pessimisticHours())));
+        Task task = tasks.save(new Task(project, assignee, input.title().trim(),
+                input.optimisticHours(), input.likelyHours(), input.pessimisticHours(),
+                input.category() == null || input.category().isBlank() ? null : input.category().trim(), input.priority()));
+        risk.record(projectId, "작업 추가: " + task.getTitle());
+        return TaskDtos.View.from(task);
     }
 
     @Transactional
     public TaskDtos.View changeAssignee(Long projectId, Long taskId, TaskDtos.ChangeAssignee input) {
+        projects.lock(projectId);
         Task task = require(projectId, taskId);
         Member assignee = null;
         if (input.assigneeId()!=null) {
@@ -54,27 +65,48 @@ public class TaskService {
                 throw ApiException.badRequest("담당자는 해당 프로젝트의 팀원이어야 합니다.");
             }
         }
-        task.changeAssignee(assignee);
+        if (!Objects.equals(task.getAssigneeId(), input.assigneeId())) {
+            task.changeAssignee(assignee);
+            risk.record(projectId, "담당자 변경: " + task.getTitle());
+        }
         return TaskDtos.View.from(task);
     }
 
     @Transactional
     public TaskDtos.View update(Long projectId, Long taskId, TaskDtos.Update input) {
+        projects.lock(projectId);
         Task task=require(projectId, taskId);
         if (input.optimisticHours()>input.likelyHours() || input.likelyHours()>input.pessimisticHours()){
             throw ApiException.badRequest("예상 시간은 낙관 ≤ 보통 ≤ 비관 순서여야 합니다.");
         }
         task.updateInfo(input.title().trim(), input.optimisticHours(), input.likelyHours(), input.pessimisticHours());
+        risk.record(projectId, "작업 수정: " + task.getTitle());
         return TaskDtos.View.from(task);
     }
 
     @Transactional
     public void delete(Long projectId, Long taskId) {
+        projects.lock(projectId);
         Task task=require(projectId, taskId);
         boolean hasProgress=progress.existsByTask_Id(taskId);
         if(hasProgress){
             throw new ApiException(HttpStatus.CONFLICT, "진행률 기록이 있는 작업은 삭제할 수 없습니다.");
         }
+        if (dependencies.existsBySuccessor_IdOrPredecessor_Id(taskId, taskId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "선행·후행 연결이 있는 작업은 삭제할 수 없습니다.");
+        }
         tasks.delete(task);
+        risk.record(projectId, "작업 삭제: " + task.getTitle());
+    }
+
+    @Transactional
+    public TaskDtos.View changeExcluded(Long projectId, Long taskId, TaskDtos.ChangeExcluded input) {
+        projects.lock(projectId);
+        Task task=require(projectId, taskId);
+        if (task.isExcluded()!=input.excluded()) {
+            task.changeExcluded(input.excluded());
+            risk.record(projectId, (input.excluded() ? "작업 제외: " : "작업 다시 포함: ") + task.getTitle());
+        }
+        return TaskDtos.View.from(task);
     }
 }

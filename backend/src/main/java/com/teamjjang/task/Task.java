@@ -3,6 +3,7 @@ package com.teamjjang.task;
 import com.teamjjang.member.Member;
 import com.teamjjang.project.Project;
 import jakarta.persistence.*;
+import java.time.Instant;
 
 @Entity
 @Table(name = "tasks")
@@ -25,13 +26,25 @@ public class Task {
     @Column(nullable = false)
     private int pessimisticHours;
 
+    // 아래 값은 기존 행에 없으므로 null을 허용하고 getter에서 기본값으로 읽는다.
+    /** 자동 배정에서 팀원의 선호 역할과 비교하는 분야. */
+    @Column(length = 50)
+    private String category;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private TaskPriority priority;
+    private Boolean excluded;
+    private Instant assignedAt;
+
     protected Task() {}
-    public Task(Project project, Member assignee, String title, int optimisticHours, int likelyHours, int pessimisticHours) {
+    public Task(Project project, Member assignee, String title, int optimisticHours, int likelyHours, int pessimisticHours, String category, TaskPriority priority) {
         if (optimisticHours < 1 || optimisticHours > likelyHours || likelyHours > pessimisticHours) {
             throw new IllegalArgumentException("Invalid three-point estimate");
         }
         this.project = project;
-        this.assignee = assignee;
+        changeAssignee(assignee);
+        this.category = category;
+        this.priority = priority;
         this.title = title;
         this.optimisticHours = optimisticHours;
         this.likelyHours = likelyHours;
@@ -45,6 +58,10 @@ public class Task {
     }
     public void changeAssignee(Member assignee){
         this.assignee=assignee;
+        this.assignedAt=assignee==null ? null : Instant.now();
+    }
+    public void changeExcluded(boolean excluded) {
+        this.excluded=excluded;
     }
     public Long getId() {
         return id;
@@ -54,6 +71,18 @@ public class Task {
     }
     public Long getAssigneeId() {
         return assignee == null ? null : assignee.getId();
+    }
+    public String getCategory() {
+        return category;
+    }
+    public TaskPriority getPriority() {
+        return priority == null ? TaskPriority.SHOULD : priority;
+    }
+    public boolean isExcluded() {
+        return Boolean.TRUE.equals(excluded);
+    }
+    public Instant getAssignedAt() {
+        return assignedAt;
     }
     public String getTitle() {
         return title;
