@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { dDay, formatDate, formatDateTime, memberName } from './labels';
+import { dDay, formatDate, formatDateTime, formatDay, formatFullDate, memberName } from './labels';
 describe('labels', () => {
     it('formats dates without shifting the day', () => {
         expect(formatDate('2026-10-20')).toBe('10월 20일');
         expect(formatDate('2026-10-20', true)).toBe('10월 20일 (화)');
+        expect(formatFullDate('2026-10-20')).toBe('2026. 10. 20 (화)');
+        expect(formatDay('2026-10-13T15:30:00Z')).toBe('10월 14일');
         expect(formatDate(null)).toBe('');
         expect(formatDateTime('2026-10-19T15:30:00Z')).toContain('10월 20일');
     });

@@ -41,15 +41,20 @@ async function loadTask({ params, request }) {
     const [history, dependencies] = await Promise.all([progressApi.list(projectId, taskId, request.signal), tasksApi.dependencies(projectId, taskId, request.signal)]);
     return { history, dependencies };
 }
-const loading = <p role="status">불러오는 중…</p>;
+/** 프로젝트가 없으면 시안의 첫 화면인 등록 화면으로 보낸다. */
+async function loadProjects({ request }) {
+    const projects = await projectsApi.list(request.signal);
+    return projects.length ? projects : redirect('/projects/new');
+}
+const loading = <p className="empty" role="status">불러오는 중…</p>;
 export const router = createBrowserRouter([{
         element: <Layout />,
-        hydrateFallbackElement: <p className="container" role="status">불러오는 중…</p>,
+        hydrateFallbackElement: <p className="empty" role="status">불러오는 중…</p>,
         children: [{
                 errorElement: <RouteError />,
                 children: [
                     { index: true, loader: () => redirect('/projects'), element: loading },
-                    { path: 'projects', loader: ({ request }) => projectsApi.list(request.signal), element: <ProjectsPage />, hydrateFallbackElement: loading },
+                    { path: 'projects', loader: loadProjects, element: <ProjectsPage />, hydrateFallbackElement: loading },
                     { path: 'projects/new', element: <NewProjectPage /> },
                     { path: 'projects/:projectId', loader: forProject(planApi.overview), element: <ProjectLayout />, hydrateFallbackElement: loading, children: [{
                                 errorElement: <RouteError />,

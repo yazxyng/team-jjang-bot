@@ -1,41 +1,41 @@
 import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { MemberFields } from '../components/MemberFields';
+import { Icon } from '../components/Icons';
+import { MemberCard } from '../components/MemberCard';
+import { Screen } from '../components/Screen';
 import { ErrorMessage } from '../components/ui';
 import { membersApi } from '../features/members/api';
 import { planApi } from '../features/plan/api';
 import { useMutation } from '../lib/useMutation';
+const pick = ({ name, role, confidence, dailyHours }) => ({ name, role, confidence, dailyHours });
 const blank = { name: '', role: '기획', confidence: 3, dailyHours: 2 };
-function EditMember({ member, busy, onSave }) {
-    // 기존에 자유롭게 입력한 역할도 그대로 고를 수 있어야 한다.
-    const [value, setValue] = useState({ name: member.name, role: member.role, confidence: member.confidence, dailyHours: member.dailyHours });
-    return <details className="edit"><summary>정보 수정</summary><form onSubmit={event => { event.preventDefault(); onSave(value); }}><MemberFields id={`edit-${member.id}`} value={value} onChange={setValue}/><button className="secondary" disabled={busy}>저장하기</button></form></details>;
-}
 export function AssignmentPage() {
     const { project, members, tasks } = useOutletContext();
     const { run, busy, error } = useMutation();
-    const [member, setMember] = useState(blank);
+    const [open, setOpen] = useState(members.length ? null : 'new');
+    const [draft, setDraft] = useState(blank);
     const active = tasks.filter(task => task.status !== 'EXCLUDED');
     const unassigned = active.filter(task => task.assigneeId === null && task.status !== 'DONE');
-    async function addMember(event) {
-        event.preventDefault();
-        if (await run(() => membersApi.create(project.id, { ...member, name: member.name.trim() })))
-            setMember(blank);
+    const needsPlan = members.length > 0 && (tasks.length === 0 || unassigned.length > 0);
+    function toggle(key, value) {
+        setOpen(open === key ? null : key);
+        setDraft(pick(value));
     }
-    return <div className="narrow">
-    <div className="section-heading"><div><h2>{members.length ? '이렇게 역할을 나눴어요' : '함께할 팀원을 알려주세요'}</h2><p>담당자는 작업을 눌러 언제든 바꿀 수 있어요</p></div></div>
+    async function save(event, work) {
+        event.preventDefault();
+        if (await run(() => work({ ...draft, name: draft.name.trim() })))
+            setOpen(null);
+    }
+    const saveButton = <button className="secondary wide" disabled={busy || !draft.name.trim()}>저장하기</button>;
+    return <Screen title="역할배정 결과" back=".." footer={needsPlan ? <button className="wide" disabled={busy} onClick={() => run(() => planApi.generate(project.id))}>{tasks.length ? '남은 작업 자동 배정하기 →' : '기본 계획 만들기 →'}</button> : members.length > 0 && <Link className="button wide" to="..">일정 보기 →</Link>}>
+    <div className="section-title"><h2>{!members.length ? '함께할 팀원을 알려주세요' : tasks.length ? '이렇게 역할을 나눴어요' : '팀원 등록'}</h2><p>{!members.length || !tasks.length ? '선호 역할과 자신감을 입력하면 자동으로 배정돼요' : unassigned.length ? `담당자가 없는 작업이 ${unassigned.length}개 있어요` : '작업을 누르면 담당자를 바꿀 수 있어요'}</p></div>
     <ErrorMessage>{error}</ErrorMessage>
-    {(unassigned.length > 0 || tasks.length === 0) && members.length > 0 && <section className="panel notice"><p>{tasks.length ? `담당자가 없는 작업이 ${unassigned.length}개 있어요.` : '아직 작업이 없어요. 유형에 맞는 기본 작업을 만들어 드릴게요.'}</p><button disabled={busy} onClick={() => run(() => planApi.generate(project.id))}>{tasks.length ? '자동으로 배정하기' : '기본 계획 만들기'}</button></section>}
-    {members.map(person => {
-            const own = active.filter(task => task.assigneeId === person.id);
-            const hours = own.reduce((sum, task) => sum + task.remainingHours, 0);
-            return <section className="panel person" key={person.id}>
-        <header><span className="avatar" aria-hidden="true">{person.name.slice(0, 1)}</span><div><h3>{person.name}</h3><p>{person.role} · 자신감 <span aria-label={`5점 중 ${person.confidence}점`}>{'★'.repeat(person.confidence)}{'☆'.repeat(5 - person.confidence)}</span> · 하루 {person.dailyHours}시간</p></div><strong>남은 {Math.round(hours)}시간</strong></header>
-        {own.length ? <ul>{own.map(task => <li key={task.id}><Link to={`../tasks/${task.id}`}>{task.title}</Link>{task.roleMatched ? <span className="tag">선호 역할</span> : <span className="tag gray">{task.category || '분야 없음'}</span>}</li>)}</ul> : <p className="muted">맡은 작업이 없어요.</p>}
-        <EditMember member={person} busy={busy} onSave={value => run(() => membersApi.update(project.id, person.id, { ...value, name: value.name.trim() }))}/>
-      </section>;
+    <div className="stack">{members.map((member, index) => {
+            const own = active.filter(task => task.assigneeId === member.id);
+            return <form key={member.id} onSubmit={event => save(event, value => membersApi.update(project.id, member.id, value))}><MemberCard id={`member-${member.id}`} index={index} value={open === member.id ? draft : member} open={open === member.id} onToggle={() => toggle(member.id, member)} onChange={setDraft}>{saveButton}</MemberCard>
+        <ul className="assigned">{own.map(task => <li key={task.id}><Link to={`../tasks/${task.id}`}><span>{task.title}</span>{task.roleMatched && <em>선호 역할</em>}<Icon name="next" size={16}/></Link></li>)}{own.length === 0 && tasks.length > 0 && <li className="muted">맡은 작업이 없어요</li>}</ul></form>;
         })}
-    <Link className="button wide submit" to="..">일정 보기 →</Link>
-    <details className="panel form-panel" open={members.length === 0}><summary>팀원 추가</summary><form onSubmit={addMember}><MemberFields id="new-member" value={member} onChange={setMember}/><button disabled={busy}>추가하기</button></form></details>
-  </div>;
+      {open === 'new' ? <form onSubmit={event => save(event, value => membersApi.create(project.id, value))}><MemberCard id="new-member" index={members.length} value={draft} open onToggle={() => setOpen(null)} onChange={setDraft}>{saveButton}</MemberCard></form> : <button className="add-card" onClick={() => toggle('new', blank)}>+ 팀원 추가</button>}
+    </div>
+  </Screen>;
 }

@@ -1,7 +1,10 @@
 import { useLoaderData } from 'react-router-dom';
-import { formatDateTime } from '../lib/labels';
+import { Screen } from '../components/Screen';
+import { formatDay } from '../lib/labels';
 export function HistoryPage() {
-    const items = useLoaderData();
-    return <div className="narrow"><div className="section-heading"><div><h2>Risk History</h2><p>확률이 언제, 왜 바뀌었는지 볼 수 있어요</p></div></div>
-    {items.length ? <ol className="history">{items.map(item => <li className="panel" key={item.id}><i className={`dot dot-${item.level.toLowerCase()}`} aria-hidden="true"/><div><strong>{item.probability}% {item.change > 0 && <span className="up">↑ {item.change}</span>}{item.change < 0 && <span className="down">↓ {-item.change}</span>}</strong><p>{item.reason}</p><time dateTime={item.recordedAt}>{formatDateTime(item.recordedAt)}</time></div></li>)}</ol> : <p className="panel empty muted">아직 기록이 없어요.</p>}</div>;
+    const items = [...useLoaderData()].reverse();
+    return <Screen title="Risk History" back="..">
+    <ol className="stack">{items.map(item => <li className="card row" key={item.id}><i className={`dot dot-${item.level.toLowerCase()}`} aria-hidden="true"/><div className="row-main"><strong>{item.probability}% {item.change > 0 && '↑ '}{item.change < 0 && '↓ '}{item.reason}</strong><time dateTime={item.recordedAt}>{formatDay(item.recordedAt)}</time></div></li>)}</ol>
+    {items.length === 0 ? <p className="empty">아직 기록이 없어요</p> : <p className="fine">확률은 예상 시간으로 5,000번 모의 계산한 추정치예요.</p>}
+  </Screen>;
 }

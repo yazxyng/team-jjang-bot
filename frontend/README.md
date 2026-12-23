@@ -1,6 +1,6 @@
 # 팀장봇 프론트엔드
 
-React + JavaScript + Vite 기본 구조입니다. React Router로 화면을 나누고 브라우저 fetch로 기존 Spring Boot API를 호출합니다. 전역 상태 관리나 별도 UI 라이브러리는 도입하지 않았습니다.
+React + JavaScript + Vite 기본 구조입니다. React Router로 화면을 나누고 브라우저 fetch로 기존 Spring Boot API를 호출합니다. 전역 상태 관리나 별도 UI 라이브러리는 도입하지 않았습니다. 글꼴은 Pretendard를 쓰며, 화면에 필요한 조각만 내려받습니다.
 
 ## 실행
 
@@ -55,7 +55,7 @@ src/
 
 | 경로 | 기능 |
 |---|---|
-| `/projects` | 프로젝트 목록 |
+| `/projects` | 프로젝트 목록 (하나도 없으면 등록 화면으로 이동) |
 | `/projects/new` | 프로젝트·팀원 등록과 자동 배정 |
 | `/projects/:projectId` | 마감 준수 확률과 작업 일정 |
 | `…/assignment` | 역할 배정 결과, 팀원 추가·수정 |
@@ -64,6 +64,8 @@ src/
 | `…/history` | 확률 변화 이력 |
 | `…/today` | 오늘의 작업 추천 |
 | `…/signals` | 팀 신호 |
+
+모바일 시안(393px)을 기준으로 만들었고, PC에서는 같은 화면을 가운데에 보여 줍니다. 상단 메뉴와 하단 탭은 없으며, 일정 화면의 종 아이콘·아래 버튼·"더 보기"로 다른 화면에 이동합니다.
 
 실제 백엔드 응답만 표시합니다. 인증은 아직 없어 주소를 아는 사람은 누구나 볼 수 있습니다. 진행률 응답의 `recordedAt`은 UTC ISO 문자열이고 프로젝트 마감일은 `YYYY-MM-DD` 문자열입니다.
 

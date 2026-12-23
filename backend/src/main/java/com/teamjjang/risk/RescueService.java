@@ -77,7 +77,7 @@ public class RescueService {
 
         remaining.stream().filter(task -> task.getPriority() == TaskPriority.COULD).limit(MAX_TASKS).forEach(task ->
                 add(found, state, base, "EXCLUDE:" + task.getId(), OptionType.EXCLUDE, task.getTitle() + " 제외",
-                        "없어도 되는 작업(COULD)", Scenario.exclude(task.getId()), task.getId(), "작업 제외: " + task.getTitle()));
+                        "COULD 항목", Scenario.exclude(task.getId()), task.getId(), "작업 제외: " + task.getTitle()));
 
         List<Member> lightest = state.members().stream().sorted(Comparator.comparingDouble(state::loadDays)).limit(MAX_MEMBERS).toList();
         remaining.stream().sorted(Comparator.comparingDouble(task -> -state.remainingHours(task))).limit(MAX_TASKS).forEach(task -> {
@@ -85,9 +85,9 @@ public class RescueService {
             for (Member member : lightest) {
                 if (current != null && member.getId().equals(current.getId())) continue;
                 String change = (current == null ? "미배정" : current.getName()) + " → " + member.getName();
-                String match = RoleMatcher.matches(member.getRole(), task.getCategory()) ? " · 선호 역할과 일치" : "";
+                String match = RoleMatcher.matches(member.getRole(), task.getCategory()) ? " · 선호 역할" : "";
                 add(found, state, base, "REASSIGN:" + task.getId() + ":" + member.getId(), OptionType.REASSIGN, task.getTitle() + " 담당 변경",
-                        change + match, Scenario.reassign(task.getId(), member.getId()), task.getId(),
+                        change + to(member.getName()) + " 재배정" + match, Scenario.reassign(task.getId(), member.getId()), task.getId(),
                         "담당 변경: " + task.getTitle() + " (" + change + ")");
             }
         });
@@ -100,14 +100,14 @@ public class RescueService {
             String id = "PARALLEL:" + first.getId() + ":" + second.getId();
             String pair = first.getTitle() + "·" + second.getTitle();
             if (first.getAssigneeId() == null || !first.getAssigneeId().equals(second.getAssigneeId())) {
-                add(found, state, base, id, OptionType.PARALLEL, pair + " 병렬 진행", "동시에 진행해도 되는 작업으로 표시됨",
+                add(found, state, base, id, OptionType.PARALLEL, pair + " 병렬 진행", "동시 진행 가능 확인됨",
                         Scenario.parallel(first.getId(), second.getId()), second.getId(), "병렬 진행: " + pair);
                 continue;
             }
             for (Member member : lightest) {
                 if (member.getId().equals(first.getAssigneeId())) continue;
                 add(found, state, base, id + ":" + member.getId(), OptionType.PARALLEL, pair + " 병렬 진행",
-                        second.getTitle() + " 담당을 " + member.getName() + "(으)로 변경",
+                        second.getTitle() + " 담당을 " + member.getName() + to(member.getName()) + " 변경",
                         Scenario.parallel(first.getId(), second.getId(), member.getId()), second.getId(),
                         "병렬 진행: " + pair + " (" + second.getTitle() + " → " + member.getName() + ")");
             }
@@ -122,6 +122,13 @@ public class RescueService {
         double saved = Math.round((base.meanFinish() - result.meanFinish()) * 10) / 10.0;
         if (after < before || after == before && saved < MIN_DAYS_SAVED) return;
         found.add(new Candidate(new Option(id, type, title, description, after, after - before, saved), scenario, taskId, reason));
+    }
+
+    /** 이름 뒤에 붙는 조사. 받침이 있으면(ㄹ 제외) "으로", 없으면 "로". */
+    static String to(String name) {
+        char last = name.charAt(name.length() - 1);
+        int coda = last >= '가' && last <= '힣' ? (last - '가') % 28 : 0;
+        return coda == 0 || coda == 8 ? "로" : "으로";
     }
 
     /** 종류마다 가장 좋은 것을 하나씩 고르고, 자리가 남으면 다음으로 좋은 것을 채운다. */

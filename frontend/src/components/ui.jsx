@@ -1,6 +1,6 @@
 import { LEVELS } from '../lib/labels';
 export function LevelBadge({ level }) {
-    return <span className={`level level-${level.toLowerCase()}`}><i aria-hidden="true"/>{LEVELS[level].label}</span>;
+    return <span className={`level level-${level.toLowerCase()}`}><span aria-hidden="true">{LEVELS[level].emoji}</span>{LEVELS[level].label}</span>;
 }
 export function ErrorMessage({ children }) {
     return children ? <p className="error-message" role="alert">{children}</p> : null;
