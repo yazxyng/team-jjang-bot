@@ -1,5 +1,5 @@
+import { baseUrl, serverAnswered, waitForServer } from './server';
 import { getToken, loginPath, setToken } from './session';
-const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/+$/, '');
 export class ApiError extends Error {
     status;
     fields;
@@ -11,6 +11,7 @@ export class ApiError extends Error {
     }
 }
 export async function request(path, options = {}) {
+    await waitForServer();
     let response;
     try {
         const headers = new Headers(options.headers);
@@ -20,6 +21,8 @@ export async function request(path, options = {}) {
         if (token)
             headers.set('Authorization', `Bearer ${token}`);
         response = await fetch(`${baseUrl}${path}`, { ...options, headers });
+        if (response.status < 502)
+            serverAnswered();
     }
     catch (error) {
         if (options.signal?.aborted)
