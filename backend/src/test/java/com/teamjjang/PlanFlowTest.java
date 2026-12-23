@@ -237,6 +237,48 @@ class PlanFlowTest {
         daily.run();
         assertThat(get(project + "/risk-history").size()).isEqualTo(size);
     }
+    @Test void changesOnlyTheDeadlineAndRecordsTheNewRisk() throws Exception {
+        String project = setup(60);
+        JsonNode before = get(project), members = get(project + "/members"), tasks = get(project + "/tasks");
+        int history = get(project + "/risk-history").size(), probability = probability(project);
+        String today = LocalDate.now(clock).toString();
+        JsonNode changed = ok("PATCH", project + "/deadline", Map.of("deadline", today), 200);
+        assertThat(changed.get("deadline").asText()).isEqualTo(today);
+        assertThat(get(project)).isEqualTo(changed);
+        for (String field : List.of("id", "name", "description", "type")) assertThat(changed.get(field)).isEqualTo(before.get(field));
+        assertThat(get(project + "/members")).isEqualTo(members);
+        assertThat(get(project + "/tasks")).isEqualTo(tasks);
+        assertThat(probability(project)).isLessThan(probability);
+        JsonNode recorded = get(project + "/risk-history");
+        assertThat(recorded.size()).isEqualTo(history + 1);
+        assertThat(recorded.get(0).get("reason").asText()).isEqualTo("마감일 변경");
+        ok("PATCH", project + "/deadline", Map.of("deadline", today), 200);
+        assertThat(get(project + "/risk-history").size()).isEqualTo(history + 1);
+        ok("PATCH", project, Map.of("name", "새 이름", "description", ""), 200);
+        assertThat(get(project).get("deadline").asText()).isEqualTo(today);
+    }
+    @Test void rejectsInvalidDeadlinesAndKeepsTheOriginal() throws Exception {
+        String project = emptyProject(10);
+        JsonNode before = get(project);
+        List<Object> bodies = new ArrayList<>(List.of(Map.of(), Collections.singletonMap("deadline", null)));
+        for (Object value : List.of(LocalDate.now(clock).minusDays(1).toString(), "", "2099/12/31", "2099-02-30", "2099-12-31T00:00:00Z", "내일", 20991231)) {
+            bodies.add(Map.of("deadline", value));
+        }
+        for (Object body : bodies) {
+            var response = send("PATCH", project + "/deadline", body);
+            assertThat(response.statusCode()).as(body + " → " + response.body()).isEqualTo(400);
+        }
+        assertThat(get(project)).isEqualTo(before);
+        assertThat(send("PATCH", "/999999/deadline", Map.of("deadline", "2099-12-31")).statusCode()).isEqualTo(404);
+    }
+    @Test void judgesPastDeadlinesInKoreanTime() throws Exception {
+        String project = emptyProject(10);
+        // 한국은 자정을 넘겼지만 UTC로는 아직 전날인 시각.
+        LocalDate tomorrow = LocalDate.now(clock).plusDays(1);
+        clock.offset = Duration.between(Instant.now(), tomorrow.atTime(0, 30).atZone(clock.getZone()).toInstant());
+        ok("PATCH", project + "/deadline", Map.of("deadline", tomorrow.minusDays(1).toString()), 400);
+        ok("PATCH", project + "/deadline", Map.of("deadline", tomorrow.toString()), 200);
+    }
     @Test void missingProjectsReturnNotFound() throws Exception {
         for (String path : List.of("/overview", "/today", "/rescue", "/risk-history", "/signals")) {
             assertThat(send("GET", "/999999" + path, null).statusCode()).isEqualTo(404);
