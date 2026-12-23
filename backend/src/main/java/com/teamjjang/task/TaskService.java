@@ -35,9 +35,19 @@ public class TaskService {
     public Task require(Long projectId, Long taskId) {
         return tasks.findByIdAndProject_Id(taskId, projectId).orElseThrow(() -> ApiException.notFound("작업"));
     }
-    public List<TaskDtos.View> list(Long projectId) {
+    /** 담당자나 미배정으로 거른 작업 목록. 둘 다 지정하지 않으면 전체를 돌려준다. */
+    public List<TaskDtos.View> list(Long projectId, Long assigneeId, boolean unassigned) {
         projects.require(projectId);
-        return tasks.findByProject_IdOrderByIdAsc(projectId).stream().map(TaskDtos.View::from).toList();
+        if (assigneeId != null && unassigned) {
+            throw ApiException.badRequest("담당자와 미배정 필터는 함께 사용할 수 없습니다.");
+        }
+        if (assigneeId != null && members.findByIdAndProject_Id(assigneeId, projectId).isEmpty()) {
+            throw ApiException.badRequest("담당자는 해당 프로젝트의 팀원이어야 합니다.");
+        }
+        List<Task> found = unassigned ? tasks.findByProject_IdAndAssigneeIsNullOrderByIdAsc(projectId)
+                : assigneeId != null ? tasks.findByProject_IdAndAssignee_IdOrderByIdAsc(projectId, assigneeId)
+                : tasks.findByProject_IdOrderByIdAsc(projectId);
+        return found.stream().map(TaskDtos.View::from).toList();
     }
     @Transactional
     public TaskDtos.View create(Long projectId, TaskDtos.Create input) {

@@ -14,6 +14,8 @@
 | 팀원 목록 조회 | GET | `/api/projects/{projectId}/members` |
 | 팀원 등록 | POST | `/api/projects/{projectId}/members` |
 | 작업 목록 조회 | GET | `/api/projects/{projectId}/tasks` |
+| 담당자별 작업 조회 | GET | `/api/projects/{projectId}/tasks?assigneeId={memberId}` |
+| 미배정 작업 조회 | GET | `/api/projects/{projectId}/tasks?unassigned=true` |
 | 작업 등록 | POST | `/api/projects/{projectId}/tasks` |
 | 작업 제목·예상 시간 수정 | PATCH | `/api/projects/{projectId}/tasks/{taskId}` |
 | 작업 담당자 변경·해제 | PATCH | `/api/projects/{projectId}/tasks/{taskId}/assignee` |
@@ -45,6 +47,7 @@
 - `1 ≤ 낙관 시간 ≤ 보통 시간 ≤ 비관 시간 ≤ 100000`을 만족해야 합니다.
 - 세 예상 시간이 같은 경우도 허용합니다.
 - 담당자는 같은 프로젝트의 팀원만 지정할 수 있습니다.
+- 작업 목록의 담당자 필터와 미배정 필터를 함께 쓰거나, 해당 프로젝트의 팀원이 아닌 담당자를 지정하면 400을 반환합니다.
 - 담당자 변경 요청에서 `assigneeId`가 `null`이면 지정을 해제합니다.
 - 진행률은 `0~100`의 정수이며 변경할 때마다 이력으로 저장합니다.
 - 재작업을 표현하기 위해 진행률 감소도 허용합니다.

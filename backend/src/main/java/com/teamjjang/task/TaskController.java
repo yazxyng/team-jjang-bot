@@ -15,7 +15,10 @@ public class TaskController {
         this.service = service; this.dependencies = dependencies;
     }
     @GetMapping
-    public List<TaskDtos.View> list(@PathVariable Long projectId) { return service.list(projectId); }
+    public List<TaskDtos.View> list(@PathVariable Long projectId, @RequestParam(required = false) Long assigneeId,
+                                    @RequestParam(defaultValue = "false") boolean unassigned) {
+        return service.list(projectId, assigneeId, unassigned);
+    }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public TaskDtos.View create(@PathVariable Long projectId, @Valid @RequestBody TaskDtos.Create input) {
         return service.create(projectId, input);
