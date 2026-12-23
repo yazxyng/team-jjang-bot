@@ -13,7 +13,7 @@
 | Frontend Build | Vite, pnpm |
 | Backend | Java 17, Spring Boot, Spring Data JPA |
 | Backend Build | Maven |
-| Database | MySQL |
+| Database | Supabase (PostgreSQL), Flyway |
 | Test | JUnit, H2, Vitest |
 | Code Check | Oxlint |
 
@@ -54,7 +54,7 @@
 
 - [x] Spring Boot 기본 구조 구성
 - [x] Project, Member, Task, TaskProgress 도메인 구현
-- [x] 로컬 MySQL 연결 설정
+- [x] Supabase(PostgreSQL) 연결 설정과 Flyway 마이그레이션
 - [x] 프로젝트 생성 및 목록·상세 조회 API
 - [x] 프로젝트 이름·설명 수정 API
 - [x] 프로젝트별 팀원 등록·조회 API
@@ -201,8 +201,7 @@ team-jjang-bot/
 ### 준비 사항
 
 - JDK 17
-- 실행 중인 MySQL
-- `team_jjang_bot` 데이터베이스와 접근 권한이 있는 계정
+- Supabase 프로젝트와 DB 비밀번호 ([연결 방법](backend/docs/supabase.md))
 
 Maven은 Wrapper를 사용하므로 별도 설치하지 않아도 됩니다.
 
@@ -214,15 +213,16 @@ Maven은 Wrapper를 사용하므로 별도 설치하지 않아도 됩니다.
 |---|---|---|
 | `SERVER_ADDRESS` | `127.0.0.1` | 서버 접근 주소 |
 | `SERVER_PORT` | `8080` | 서버 포트 |
-| `DB_URL` | `jdbc:mysql://localhost:3306/team_jjang_bot` | MySQL 연결 주소 |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/team_jjang_bot` | PostgreSQL 연결 주소 (Supabase Session pooler) |
 | `DB_USERNAME` | 없음 · 필수 | DB 계정 |
 | `DB_PASSWORD` | 없음 · 필수 | DB 비밀번호 |
+| `DB_POOL_SIZE` | `5` | 서버가 동시에 쓰는 최대 DB 연결 수 |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:3000` | 허용할 프론트엔드 주소 |
 
 Spring Boot는 `.env` 파일을 자동으로 읽지 않습니다.
 IntelliJ에서는 실제 실행할 `TeamJjangApplication` 구성의 **환경 변수**에 등록합니다.
 
-기본 프로필은 `local`입니다. 로컬에서는 JPA의 `ddl-auto=update`를 사용하며, 운영 환경에서는 마이그레이션과 `validate` 사용을 계획하고 있습니다.
+테이블은 서버가 시작될 때 Flyway가 만들며, JPA는 `validate`로 검사만 합니다. 엔티티를 바꾸면 `backend/src/main/resources/db/migration`에 새 SQL 파일을 추가합니다.
 
 ### 실행
 
@@ -242,7 +242,7 @@ mvnw.cmd spring-boot:run
 
 - 기본 주소: `http://localhost:8080`
 - 상태 확인: `GET /actuator/health`
-- 실행용 DB: MySQL
+- 실행용 DB: Supabase(PostgreSQL)
 - 테스트용 DB: 별도의 H2 메모리 DB
 
 </details>
@@ -301,8 +301,8 @@ cd backend
 - 잘못된 입력과 프로젝트 간 데이터 혼용 방지
 - React 요청을 위한 CORS 검사
 
-로컬 MySQL에서는 프로젝트 생성·수정·재조회를 수동 확인했습니다.
-작업 수정·담당자 변경·삭제의 MySQL 수동 검증은 아직 진행하지 않았습니다.
+같은 테스트를 로컬 PostgreSQL 16에서도 실행해 모두 통과했습니다.
+실제 Supabase 프로젝트 연결은 아직 확인하지 않았습니다.
 
 ### 프론트엔드
 
