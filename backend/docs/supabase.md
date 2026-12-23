@@ -31,15 +31,7 @@ DB_PASSWORD=DB_비밀번호
 
 기존 로컬 MySQL의 데이터는 자동으로 옮겨지지 않습니다.
 
-## 배포할 때 필요한 값
-
-| 변수 | 위치 | 값 |
-|---|---|---|
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | 백엔드 | 위와 같음 |
-| `SERVER_ADDRESS` | 백엔드 | `0.0.0.0` |
-| `SERVER_PORT` | 백엔드 | 배포 서비스가 정한 포트 |
-| `CORS_ALLOWED_ORIGINS` | 백엔드 | 배포한 프론트엔드 주소 |
-| `VITE_API_BASE_URL` | 프론트엔드 빌드 | 배포한 백엔드 주소 |
+배포 방법은 [배포 문서](deploy.md)를 참고하세요.
 
 ## 테스트
 

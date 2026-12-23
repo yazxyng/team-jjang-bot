@@ -14,6 +14,7 @@
 | Backend | Java 17, Spring Boot, Spring Data JPA |
 | Backend Build | Maven |
 | Database | Supabase (PostgreSQL), Flyway |
+| Deploy | Vercel, Render (Docker) — [배포 방법](backend/docs/deploy.md) |
 | Test | JUnit, H2, Vitest |
 | Code Check | Oxlint |
 
@@ -221,7 +222,7 @@ Maven은 Wrapper를 사용하므로 별도 설치하지 않아도 됩니다.
 | 변수 | 기본값 | 설명 |
 |---|---|---|
 | `SERVER_ADDRESS` | `127.0.0.1` | 서버 접근 주소 |
-| `SERVER_PORT` | `8080` | 서버 포트 |
+| `SERVER_PORT` | `PORT` 또는 `8080` | 서버 포트 |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/team_jjang_bot` | PostgreSQL 연결 주소 (Supabase Session pooler) |
 | `DB_USERNAME` | 없음 · 필수 | DB 계정 |
 | `DB_PASSWORD` | 없음 · 필수 | DB 비밀번호 |

@@ -14,7 +14,7 @@ public class WebConfig implements WebMvcConfigurer {
     private final LoginInterceptor login;
     public WebConfig(@Value("${app.cors.allowed-origins}") String origins, LoginInterceptor login) {
         this.login = login;
-        this.origins = Arrays.stream(origins.split(",")).map(String::trim)
+        this.origins = Arrays.stream(origins.split(",")).map(origin -> origin.trim().replaceAll("/+$", ""))
                 .filter(origin -> !origin.isEmpty()).toArray(String[]::new);
     }
     @Override
