@@ -2,7 +2,8 @@
 
 팀 프로젝트의 작업, 담당자, 진행 상황을 한곳에서 관리하고 일정 위험을 분석하는 웹 서비스
 
-AI가 프로젝트 설명을 바탕으로 작업 분해를 돕고, 향후 Monte Carlo 시뮬레이션으로 마감 내 완료 가능성과 주요 위험 작업을 확인할 수 있도록 개발하고 있습니다.
+프로젝트를 등록하면 역할과 일정을 자동으로 배정하고(PLAN), Monte Carlo 시뮬레이션으로 마감 준수 확률을 계산합니다(SIMULATE).
+진행 상황을 기록하다가(TRACK) 확률이 떨어지면 알려주고(RISK), 효과가 있는 대안을 제안해(RESCUE) 계획에 바로 적용합니다(APPLY).
 
 ## 기술 스택
 
@@ -67,11 +68,16 @@ AI가 프로젝트 설명을 바탕으로 작업 분해를 돕고, 향후 Monte 
 - [x] React 연동을 위한 CORS 설정
 - [x] H2 기반 HTTP 통합 테스트
 - [ ] 프로젝트 삭제 및 마감일 수정
-- [ ] 팀원 정보 수정·삭제
+- [x] 팀원 정보 수정 API
+- [ ] 팀원 삭제
 - [ ] 로그인 및 프로젝트 접근 권한 검사
-- [ ] 작업 의존관계 관리
+- [x] 작업 의존관계 등록·조회·해제 API (순환 검사 포함)
+- [x] 프로젝트 유형별 기본 작업 생성과 역할 자동 배정
+- [x] 위험 이력, RESCUE 대안 제안·적용, 오늘의 작업, 팀 신호 API
+- [x] 매일 0시 5분 위험도 재계산
 - [ ] AI 작업 분해 기능
-- [ ] Monte Carlo 일정 시뮬레이션
+- [x] Monte Carlo 일정 시뮬레이션
+- [ ] 이메일·웹 푸시 알림, 지도교사용 대시보드
 - [ ] 운영용 데이터베이스 및 마이그레이션 구성
 
 구현 완료는 백엔드 API 기준이며, React 화면 연결 여부는 프론트엔드 구현 상태에 별도로 표시합니다.
@@ -89,11 +95,12 @@ AI가 프로젝트 설명을 바탕으로 작업 분해를 돕고, 향후 Monte 
 - [x] 로딩·빈 목록·연결 오류 안내
 - [x] 잘못된 주소 처리
 - [x] API 통신 테스트
-- [ ] 팀원 등록·관리 화면
-- [ ] 작업 등록·관리 화면
-- [ ] 진행률 입력 및 이력 화면
+- [x] 팀원 등록·수정 및 역할 배정 결과 화면
+- [x] 작업 등록·수정·연결·제외 화면
+- [x] 진행률 입력 및 이력 화면
+- [x] 일정과 마감 준수 확률 화면
+- [x] RESCUE, Risk History, 오늘의 작업, 팀 신호 화면
 - [ ] 로그인 화면
-- [ ] 일정 시뮬레이션 결과 화면
 
 </details>
 
@@ -112,7 +119,9 @@ team-jjang-bot/
 │   │   ├── member/       # 프로젝트 참여자
 │   │   ├── task/         # 작업 및 시간 추정
 │   │   ├── progress/     # 진행률 이력
-│   │   └── simulation/   # 향후 시뮬레이션 구현 위치
+│   │   ├── plan/         # 자동 배정, 일정 조회, 오늘의 작업
+│   │   ├── risk/         # 위험 이력, RESCUE, 팀 신호
+│   │   └── simulation/   # 순수 Java 일정 계산기
 │   ├── src/main/resources/
 │   ├── src/test/
 │   └── docs/
@@ -146,6 +155,18 @@ team-jjang-bot/
 | 작업 삭제 | DELETE | `/api/projects/{projectId}/tasks/{taskId}` |
 | 진행률 이력 조회 | GET | `/api/projects/{projectId}/tasks/{taskId}/progress` |
 | 진행률 기록 | POST | `/api/projects/{projectId}/tasks/{taskId}/progress` |
+| 작업 제외·다시 포함 | PATCH | `/api/projects/{projectId}/tasks/{taskId}/excluded` |
+| 선행 작업 조회·연결 | GET, POST | `/api/projects/{projectId}/tasks/{taskId}/dependencies` |
+| 선행 작업 연결 해제 | DELETE | `/api/projects/{projectId}/tasks/{taskId}/dependencies/{predecessorTaskId}` |
+| 팀원 정보 수정 | PATCH | `/api/projects/{projectId}/members/{memberId}` |
+| 프로젝트·팀원·계획 한 번에 생성 | POST | `/api/projects/setup` |
+| 기본 작업 생성·미배정 작업 배정 | POST | `/api/projects/{projectId}/plan` |
+| 일정과 마감 준수 확률 | GET | `/api/projects/{projectId}/overview` |
+| 오늘의 작업 | GET | `/api/projects/{projectId}/today` |
+| RESCUE 대안 조회 | GET | `/api/projects/{projectId}/rescue` |
+| RESCUE 대안 적용 | POST | `/api/projects/{projectId}/rescue/apply` |
+| 위험 이력 | GET | `/api/projects/{projectId}/risk-history` |
+| 팀 신호 | GET | `/api/projects/{projectId}/signals` |
 
 ### 입력 및 처리 기준
 
@@ -161,7 +182,7 @@ team-jjang-bot/
 
 ### 작업 삭제 기준
 
-- 진행률 이력이 없는 작업만 삭제할 수 있습니다.
+- 진행률 이력과 선행·후행 연결이 모두 없는 작업만 삭제할 수 있습니다.
 - 진행률이 0%여도 기록이 있으면 `409`를 반환하고 삭제하지 않습니다.
 - 없거나 다른 프로젝트에 속한 작업은 `404`를 반환합니다.
 - 삭제 성공 시 응답 본문 없이 `204`를 반환합니다.
@@ -268,7 +289,7 @@ cd backend
 ./mvnw clean verify
 ```
 
-2026-10-02 실행 기준, H2 기반 통합 테스트 20개가 모두 통과했습니다.
+2026-12-23 실행 기준, 테스트 42개(H2 통합 34개, 계산기 단위 8개)가 모두 통과했습니다.
 
 - 프로젝트 생성·조회·수정
 - 작업 등록·수정·담당자 변경 및 해제
@@ -295,20 +316,12 @@ API 통신 테스트는 JSON 요청, 서버 검증 오류, 네트워크 오류 �
 </details>
 
 <details>
-<summary><strong>일정 시뮬레이션 개발 방향</strong></summary>
+<summary><strong>일정 시뮬레이션</strong></summary>
 
-AI는 작업과 의존관계 초안을 제안하고, 일정 위험도는 별도의 계산 로직으로 산출할 예정입니다.
+작업의 3점 예상 시간, 선행 작업, 팀원별 하루 가능 시간으로 일정을 5,000번 모의 계산해 마감 안에 끝난 비율을 구합니다.
+결과는 입력한 가정에 따른 추정치이며 실제 성공 확률로 보정된 값이 아닙니다. AI(LLM)는 아직 사용하지 않습니다.
 
-1. 작업 의존관계와 순환 검증
-2. 잔여 작업시간 및 팀원별 가용시간 정의
-3. 3점 추정 기반 Monte Carlo 반복 계산
-4. 마감 내 완료 비율과 예상 종료 시점 분석
-5. 계획 변경 전후 결과 비교
-
-현재는 3점 예상 시간 저장까지 구현했습니다.
-시뮬레이션 계산은 구현 전이며, 결과는 입력한 가정에 따른 추정치로 제공할 예정입니다.
-
-자세한 내용은 [시뮬레이션 확장 설계](backend/docs/simulation.md)를 참고하세요.
+자세한 내용은 [시뮬레이션 계산 기준](backend/docs/simulation.md)를 참고하세요.
 
 </details>
 

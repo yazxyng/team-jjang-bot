@@ -10,7 +10,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/projects/{projectId}/tasks")
 public class TaskController {
     private final TaskService service;
-    public TaskController(TaskService service) { this.service = service; }
+    private final TaskDependencyService dependencies;
+    public TaskController(TaskService service, TaskDependencyService dependencies) {
+        this.service = service; this.dependencies = dependencies;
+    }
     @GetMapping
     public List<TaskDtos.View> list(@PathVariable Long projectId) { return service.list(projectId); }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
@@ -29,6 +32,24 @@ public class TaskController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long projectId, @PathVariable Long taskId) {
         service.delete(projectId, taskId);
+    }
+    @PatchMapping("/{taskId}/excluded")
+    public TaskDtos.View changeExcluded(@PathVariable Long projectId, @PathVariable Long taskId, @Valid @RequestBody TaskDtos.ChangeExcluded input) {
+        return service.changeExcluded(projectId, taskId, input);
+    }
+    @GetMapping("/{taskId}/dependencies")
+    public List<TaskDtos.DependencyView> dependencies(@PathVariable Long projectId, @PathVariable Long taskId) {
+        return dependencies.list(projectId, taskId);
+    }
+    @PostMapping("/{taskId}/dependencies")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TaskDtos.DependencyView addDependency(@PathVariable Long projectId, @PathVariable Long taskId, @Valid @RequestBody TaskDtos.AddDependency input) {
+        return dependencies.create(projectId, taskId, input);
+    }
+    @DeleteMapping("/{taskId}/dependencies/{predecessorTaskId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteDependency(@PathVariable Long projectId, @PathVariable Long taskId, @PathVariable Long predecessorTaskId) {
+        dependencies.delete(projectId, taskId, predecessorTaskId);
     }
 
 }
