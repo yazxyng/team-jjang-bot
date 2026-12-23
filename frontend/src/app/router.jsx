@@ -2,14 +2,18 @@ import { createBrowserRouter, redirect } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { ProjectLayout } from '../components/ProjectLayout';
 import { RouteError } from '../components/RouteError';
+import { invitesApi } from '../features/auth/api';
 import { planApi } from '../features/plan/api';
 import { progressApi } from '../features/progress/api';
 import { projectsApi } from '../features/projects/api';
 import { riskApi } from '../features/risk/api';
 import { tasksApi } from '../features/tasks/api';
 import { ApiError } from '../lib/http';
+import { getToken, loginPath } from '../lib/session';
 import { AssignmentPage } from '../pages/AssignmentPage';
 import { HistoryPage } from '../pages/HistoryPage';
+import { JoinPage } from '../pages/JoinPage';
+import { LoginPage } from '../pages/LoginPage';
 import { NewProjectPage } from '../pages/NewProjectPage';
 import { NewTaskPage } from '../pages/NewTaskPage';
 import { ProjectsPage } from '../pages/ProjectsPage';
@@ -41,11 +45,6 @@ async function loadTask({ params, request }) {
     const [history, dependencies] = await Promise.all([progressApi.list(projectId, taskId, request.signal), tasksApi.dependencies(projectId, taskId, request.signal)]);
     return { history, dependencies };
 }
-/** 프로젝트가 없으면 시안의 첫 화면인 등록 화면으로 보낸다. */
-async function loadProjects({ request }) {
-    const projects = await projectsApi.list(request.signal);
-    return projects.length ? projects : redirect('/projects/new');
-}
 const loading = <p className="empty" role="status">불러오는 중…</p>;
 export const router = createBrowserRouter([{
         element: <Layout />,
@@ -54,8 +53,11 @@ export const router = createBrowserRouter([{
                 errorElement: <RouteError />,
                 children: [
                     { index: true, loader: () => redirect('/projects'), element: loading },
-                    { path: 'projects', loader: loadProjects, element: <ProjectsPage />, hydrateFallbackElement: loading },
-                    { path: 'projects/new', element: <NewProjectPage /> },
+                    { path: 'login', element: <LoginPage key="login" /> },
+                    { path: 'signup', element: <LoginPage key="signup" signUp /> },
+                    { path: 'join/:code', loader: ({ params, request }) => invitesApi.preview(params.code, request.signal), element: <JoinPage />, hydrateFallbackElement: loading },
+                    { path: 'projects', loader: ({ request }) => projectsApi.list(request.signal), element: <ProjectsPage />, hydrateFallbackElement: loading },
+                    { path: 'projects/new', loader: () => getToken() ? null : redirect(loginPath('/projects/new')), element: <NewProjectPage /> },
                     { path: 'projects/:projectId', loader: forProject(planApi.overview), element: <ProjectLayout />, hydrateFallbackElement: loading, children: [{
                                 errorElement: <RouteError />,
                                 children: [

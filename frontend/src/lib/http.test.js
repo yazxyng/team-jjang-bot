@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, request } from './http';
+import { getToken, setToken } from './session';
 afterEach(() => vi.unstubAllGlobals());
 describe('API communication', () => {
     it('sends JSON and returns a created resource', async () => {
@@ -27,5 +28,22 @@ describe('API communication', () => {
         const error = new DOMException('Aborted', 'AbortError');
         vi.stubGlobal('fetch', vi.fn().mockRejectedValue(error));
         await expect(request('/api/projects', { signal: controller.signal })).rejects.toBe(error);
+    });
+    it('sends the login token and reports a wrong password without redirecting', async () => {
+        setToken('abc');
+        const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: '올바르지 않습니다' }), { status: 401 }));
+        vi.stubGlobal('fetch', fetchMock);
+        await expect(request('/api/auth/login')).rejects.toMatchObject({ status: 401, message: '올바르지 않습니다' });
+        expect(fetchMock.mock.calls[0][1].headers.get('Authorization')).toBe('Bearer abc');
+        setToken(null);
+    });
+    it('clears an expired login and returns to the same page after login', async () => {
+        setToken('old');
+        const replace = vi.fn();
+        vi.stubGlobal('window', { location: { pathname: '/projects/3', search: '', replace } });
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+        void request('/api/projects/3');
+        await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/login?next=%2Fprojects%2F3'));
+        expect(getToken()).toBeNull();
     });
 });

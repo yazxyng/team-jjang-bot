@@ -16,23 +16,22 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlanService {
     /** 선호 역할이 아닌 작업을 맡을 때의 불리함. 한 사람에게 몰리면 이 값보다 작업량 차이가 우선한다. */
     private static final double ROLE_MISMATCH_COST = 1.5;
-    private final ProjectRepository projects;
     private final ProjectService projectService;
     private final MemberRepository members;
     private final TaskRepository tasks;
     private final TaskDependencyRepository dependencies;
     private final PlanReader reader;
     private final RiskService risk;
-    public PlanService(ProjectRepository projects, ProjectService projectService, MemberRepository members, TaskRepository tasks,
+    public PlanService(ProjectService projectService, MemberRepository members, TaskRepository tasks,
                        TaskDependencyRepository dependencies, PlanReader reader, RiskService risk) {
-        this.projects = projects; this.projectService = projectService; this.members = members; this.tasks = tasks;
+        this.projectService = projectService; this.members = members; this.tasks = tasks;
         this.dependencies = dependencies; this.reader = reader; this.risk = risk;
     }
 
     /** 프로젝트·팀원·기본 작업·배정을 한 트랜잭션으로 만들어, 실패하면 아무것도 남지 않게 한다. */
     @Transactional
-    public ProjectDtos.View setup(PlanDtos.Setup input) {
-        Project project = projects.save(new Project(input.name().trim(), input.description().trim(), input.deadline(), input.type()));
+    public ProjectDtos.View setup(PlanDtos.Setup input, Long userId) {
+        Project project = projectService.save(new Project(input.name().trim(), input.description().trim(), input.deadline(), input.type()), userId);
         for (MemberDtos.Create member : input.members()) {
             members.save(new Member(project, member.name().trim(), member.role().trim(), member.confidence(), member.dailyHours()));
         }

@@ -7,7 +7,7 @@ import { Screen } from '../components/Screen';
 import { Ring } from '../components/ui';
 import { formatDate, memberName, STATUSES } from '../lib/labels';
 import { useMe } from '../lib/useMe';
-const MORE = [['today', '오늘 뭐 해야 돼?', '팀장봇이 지금 할 일을 골라줘요'], ['signals', '팀 신호', '번아웃·무임승차·고립을 살펴봐요'], ['assignment', '역할배정 결과', '누가 무엇을 맡았는지 확인해요']];
+const MORE = [['today', '오늘 뭐 해야 돼?', '팀장봇이 지금 할 일을 골라줘요'], ['signals', '팀 신호', '번아웃·무임승차·고립을 살펴봐요'], ['assignment', '역할배정 결과', '맡은 작업을 확인하고 팀원을 초대해요']];
 export function SchedulePage() {
     const { project, members, tasks, forecast } = useOutletContext();
     const [me, setMe] = useMe(project.id, members);

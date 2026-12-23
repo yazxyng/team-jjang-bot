@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { Icon } from '../components/Icons';
+import { InviteCard } from '../components/InviteCard';
 import { MemberCard } from '../components/MemberCard';
 import { Screen } from '../components/Screen';
 import { ErrorMessage } from '../components/ui';
@@ -36,6 +37,7 @@ export function AssignmentPage() {
         <ul className="assigned">{own.map(task => <li key={task.id}><Link to={`../tasks/${task.id}`}><span>{task.title}</span>{task.roleMatched && <em>선호 역할</em>}<Icon name="next" size={16}/></Link></li>)}{own.length === 0 && tasks.length > 0 && <li className="muted">맡은 작업이 없어요</li>}</ul></form>;
         })}
       {open === 'new' ? <form onSubmit={event => save(event, value => membersApi.create(project.id, value))}><MemberCard id="new-member" index={members.length} value={draft} open onToggle={() => setOpen(null)} onChange={setDraft}>{saveButton}</MemberCard></form> : <button className="add-card" onClick={() => toggle('new', blank)}>+ 팀원 추가</button>}
+      <InviteCard projectId={project.id}/>
     </div>
   </Screen>;
 }

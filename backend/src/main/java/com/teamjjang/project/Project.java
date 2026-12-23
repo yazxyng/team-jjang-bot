@@ -18,6 +18,9 @@ public class Project {
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private ProjectType type;
+    /** 초대 링크를 처음 만들 때 채운다. */
+    @Column(length = 32)
+    private String inviteCode;
     protected Project() {}
     public Project(String name, String description, LocalDate deadline, ProjectType type) {
         this.name = name; this.description = description; this.deadline = deadline; this.type = type;
@@ -36,6 +39,12 @@ public class Project {
     }
     public ProjectType getType() {
         return type == null ? ProjectType.ETC : type;
+    }
+    public String getInviteCode() {
+        return inviteCode;
+    }
+    public void assignInviteCode(String inviteCode) {
+        this.inviteCode = inviteCode;
     }
     public void updateInfo(String name, String description){
         this.name=name;

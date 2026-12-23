@@ -1,3 +1,4 @@
+import { getToken, loginPath, setToken } from './session';
 const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/+$/, '');
 export class ApiError extends Error {
     status;
@@ -15,12 +16,20 @@ export async function request(path, options = {}) {
         const headers = new Headers(options.headers);
         if (options.body)
             headers.set('Content-Type', 'application/json');
+        const token = getToken();
+        if (token)
+            headers.set('Authorization', `Bearer ${token}`);
         response = await fetch(`${baseUrl}${path}`, { ...options, headers });
     }
     catch (error) {
         if (options.signal?.aborted)
             throw error;
         throw new ApiError('서버에 연결할 수 없습니다. 백엔드 실행 상태와 API 주소를 확인해 주세요.', 0);
+    }
+    if (response.status === 401 && path !== '/api/auth/login' && typeof window !== 'undefined') {
+        setToken(null);
+        window.location.replace(loginPath(window.location.pathname + window.location.search));
+        return new Promise(() => { }); // 화면이 바뀔 때까지 오류를 보여 주지 않는다.
     }
     if (!response.ok) {
         const problem = await response.json().catch(() => null);

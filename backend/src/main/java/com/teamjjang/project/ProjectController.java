@@ -1,5 +1,6 @@
 package com.teamjjang.project;
 
+import com.teamjjang.auth.LoginInterceptor;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -14,16 +15,16 @@ public class ProjectController {
         this.service = service;
     }
     @GetMapping
-    public List<ProjectDtos.View> list() {
-        return service.list();
+    public List<ProjectDtos.View> list(@RequestAttribute(LoginInterceptor.USER_ID) Long userId) {
+        return service.list(userId);
     }
     @GetMapping("/{id}")
     public ProjectDtos.View get(@PathVariable Long id) {
         return service.get(id);
     }
     @PostMapping
-    public ResponseEntity<ProjectDtos.View> create(@Valid @RequestBody ProjectDtos.Create input) {
-        var result = service.create(input);
+    public ResponseEntity<ProjectDtos.View> create(@Valid @RequestBody ProjectDtos.Create input, @RequestAttribute(LoginInterceptor.USER_ID) Long userId) {
+        var result = service.create(input, userId);
         return ResponseEntity.created(URI.create("/api/projects/" + result.id())).body(result);
     }
     @PatchMapping("/{id}")

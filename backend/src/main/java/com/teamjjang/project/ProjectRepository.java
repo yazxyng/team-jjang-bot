@@ -12,6 +12,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Project p where p.id = :id")
     Optional<Project> findLockedById(Long id);
+    Optional<Project> findByInviteCode(String inviteCode);
     @Query("select p.id from Project p where p.deadline >= :date order by p.id")
     List<Long> findIdsOpenOn(LocalDate date);
 }
