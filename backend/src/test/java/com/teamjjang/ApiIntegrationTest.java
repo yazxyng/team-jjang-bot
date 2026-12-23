@@ -466,4 +466,47 @@ class ApiIntegrationTest {
             assertThat(json.readTree(request("GET", ownerPath, null).body())).isEqualTo(before);
         }
     }
+
+    private java.util.List<Long> taskIds(String path) throws Exception {
+        var response = request("GET", path, null);
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        var ids = new java.util.ArrayList<Long>();
+        json.readTree(response.body()).forEach(task -> ids.add(task.get("id").asLong()));
+        return ids;
+    }
+
+    @Test void filtersTasksByAssigneeAndUnassigned() throws Exception {
+        long projectId = project(), other = project();
+        long first = memberFor(projectId), second = memberFor(projectId), idle = memberFor(projectId);
+        String path = "/api/projects/" + projectId + "/tasks", otherPath = "/api/projects/" + other + "/tasks";
+        assertThat(taskIds(path + "?unassigned=true")).isEmpty();
+        long a = create(path, taskBody(first, 1, 2, 3)).get("id").asLong();
+        long b = create(path, taskBody(null, 1, 2, 3)).get("id").asLong();
+        long c = create(path, taskBody(second, 1, 2, 3)).get("id").asLong();
+        long d = create(path, taskBody(first, 1, 2, 3)).get("id").asLong();
+        long e = create(path, taskBody(null, 1, 2, 3)).get("id").asLong();
+        create(otherPath, taskBody(null, 1, 2, 3));
+        create(otherPath, taskBody(memberFor(other), 1, 2, 3));
+
+        assertThat(taskIds(path)).containsExactly(a, b, c, d, e);
+        assertThat(taskIds(path + "?unassigned=false")).containsExactly(a, b, c, d, e);
+        assertThat(taskIds(path + "?assigneeId=" + first)).containsExactly(a, d);
+        assertThat(taskIds(path + "?assigneeId=" + second + "&unassigned=false")).containsExactly(c);
+        assertThat(taskIds(path + "?assigneeId=" + idle)).isEmpty();
+        assertThat(taskIds(path + "?unassigned=true")).containsExactly(b, e);
+    }
+
+    @Test void rejectsInvalidTaskFilters() throws Exception {
+        long projectId = project();
+        long memberId = memberFor(projectId), outsider = memberFor(project());
+        String path = "/api/projects/" + projectId + "/tasks";
+        for (String query : new String[] {"assigneeId=" + memberId + "&unassigned=true", "assigneeId=" + outsider,
+                "assigneeId=999999999", "assigneeId=abc", "unassigned=maybe"}) {
+            var response = request("GET", path + "?" + query, null);
+            assertThat(response.statusCode()).as(query + " " + response.body()).isEqualTo(400);
+        }
+        for (String query : new String[] {"assigneeId=" + memberId, "unassigned=true"}) {
+            assertThat(request("GET", "/api/projects/999999999/tasks?" + query, null).statusCode()).as(query).isEqualTo(404);
+        }
+    }
 }
