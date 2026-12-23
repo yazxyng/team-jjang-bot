@@ -417,6 +417,66 @@ main > .section-title:first-child {
   font-size: 13px;
 }
 
+/* ========== 서버 켜는 중 안내 ========== */
+
+.server-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg);
+  text-align: center;
+}
+
+.server-notice h2 {
+  margin: 18px 0 8px;
+  font-size: 17.5px;
+  font-weight: 700;
+}
+
+.server-notice p {
+  font-size: 13.4px;
+  color: var(--muted);
+}
+
+.server-notice .wide {
+  max-width: 240px;
+  margin-top: 24px;
+}
+
+.server-progress {
+  width: 200px;
+  height: 8px;
+  margin-top: 24px;
+  border-radius: 9px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+/* 2분 동안 천천히 차고, 켜지면 안내가 사라진다. */
+.server-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--green);
+  transform-origin: left;
+  animation: server-progress 120s ease-out both;
+}
+
+@keyframes server-progress {
+  from {
+    transform: scaleX(0.04);
+  }
+
+  to {
+    transform: scaleX(0.95);
+  }
+}
+
 /* ========== 프로젝트 등록 화면 ========== */
 
 .hero {
