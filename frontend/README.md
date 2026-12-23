@@ -40,31 +40,32 @@ VITE_API_BASE_URL=http://localhost:8080
 
 ```text
 src/
-  app/router.jsx          경로, 데이터 loader, 생성 action
-  pages/                  프로젝트 목록 / 생성 / 상세 화면
-  components/             공통 레이아웃, 오류 화면
-  features/
-    projects/             프로젝트 API
-    members/              팀원 API
-    tasks/                작업 API
-    progress/             진행률 API
+  app/router.jsx          경로와 데이터 loader
+  pages/                  화면
+  components/             레이아웃, 공통 입력·표시 요소
+  features/               도메인별 API (projects, members, tasks, progress, plan, risk)
   lib/http.js             공통 fetch 및 ProblemDetail 오류 처리
-  styles/global.css       기본 스타일과 모바일 대응
-  main.jsx                시작점
+  lib/useMutation.js      서버 변경 요청 후 화면 데이터 다시 불러오기
+  lib/useMe.js            "내 작업"에 쓰는 내 이름 (이 브라우저에만 저장)
+  lib/labels.js           화면 문구와 날짜 표시
+  styles/global.css       전체 스타일과 모바일 대응
 ```
 
 ## 현재 화면
 
 | 경로 | 기능 |
 |---|---|
-| `/` | 프로젝트 목록으로 이동 |
-| `/projects` | 프로젝트 목록, 빈 상태, 연결 오류 및 재시도 |
-| `/projects/new` | 프로젝트 등록, 서버 검증 오류 안내 |
-| `/projects/:projectId` | 프로젝트 정보, 팀원과 작업 조회 |
+| `/projects` | 프로젝트 목록 |
+| `/projects/new` | 프로젝트·팀원 등록과 자동 배정 |
+| `/projects/:projectId` | 마감 준수 확률과 작업 일정 |
+| `…/assignment` | 역할 배정 결과, 팀원 추가·수정 |
+| `…/tasks/new`, `…/tasks/:taskId` | 작업 추가, 진행 업데이트, 담당자·선행 작업 변경 |
+| `…/rescue` | 대안 비교와 적용 |
+| `…/history` | 확률 변화 이력 |
+| `…/today` | 오늘의 작업 추천 |
+| `…/signals` | 팀 신호 |
 
-실제 백엔드 응답만 표시합니다. 목 데이터와 가짜 시뮬레이션 확률은 없습니다. 팀원/작업 등록, 진행률 입력 화면, 인증 및 시뮬레이션은 후속 범위입니다. 이들 도메인의 기존 백엔드 API 호출 함수는 준비되어 있습니다.
-
-React Router의 loader에서 조회하고 action에서 등록합니다. 경로가 바뀌면 이전 조회 요청을 취소합니다. 폼 제출 중에는 중복 클릭을 막고, 실패 시 입력값을 유지합니다. 진행률 응답의 `recordedAt`은 UTC ISO 문자열이고 프로젝트 마감일은 `YYYY-MM-DD` 문자열입니다.
+실제 백엔드 응답만 표시합니다. 인증은 아직 없어 주소를 아는 사람은 누구나 볼 수 있습니다. 진행률 응답의 `recordedAt`은 UTC ISO 문자열이고 프로젝트 마감일은 `YYYY-MM-DD` 문자열입니다.
 
 ## 검증 및 빌드
 
