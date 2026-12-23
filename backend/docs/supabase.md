@@ -41,8 +41,6 @@ DB_PASSWORD=DB_비밀번호
 | `CORS_ALLOWED_ORIGINS` | 백엔드 | 배포한 프론트엔드 주소 |
 | `VITE_API_BASE_URL` | 프론트엔드 빌드 | 배포한 백엔드 주소 |
 
-로그인 기능이 아직 없어, 주소를 아는 사람은 누구나 모든 프로젝트를 보고 고칠 수 있습니다.
-
 ## 테스트
 
 `./mvnw clean verify`는 메모리 H2를 PostgreSQL 호환 모드로 사용하므로 Supabase 계정 없이 실행할 수 있습니다. 같은 마이그레이션 SQL도 함께 검사합니다. 실제 Supabase 연결은 서버를 켠 뒤 `/actuator/health`와 프로젝트 생성·조회로 확인합니다.

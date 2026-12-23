@@ -5,7 +5,6 @@ import com.teamjjang.risk.RiskService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,10 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class ProjectService {
     private final ProjectRepository projects;
+    private final ProjectUserRepository users;
     private final RiskService risk;
     private final Clock clock;
-    public ProjectService(ProjectRepository projects, RiskService risk, Clock clock) {
-        this.projects = projects; this.risk = risk; this.clock = clock;
+    public ProjectService(ProjectRepository projects, ProjectUserRepository users, RiskService risk, Clock clock) {
+        this.projects = projects; this.users = users; this.risk = risk; this.clock = clock;
     }
     public Project require(Long id) {
         return projects.findById(id).orElseThrow(() -> ApiException.notFound("프로젝트"));
@@ -26,15 +26,22 @@ public class ProjectService {
     public Project lock(Long id) {
         return projects.findLockedById(id).orElseThrow(() -> ApiException.notFound("프로젝트"));
     }
-    public List<ProjectDtos.View> list() {
-        return projects.findAll(Sort.by("id")).stream().map(ProjectDtos.View::from).toList();
+    public List<ProjectDtos.View> list(Long userId) {
+        return users.findProjects(userId).stream().map(ProjectDtos.View::from).toList();
     }
     public ProjectDtos.View get(Long id) {
         return ProjectDtos.View.from(require(id));
     }
     @Transactional
-    public ProjectDtos.View create(ProjectDtos.Create input) {
-        return ProjectDtos.View.from(projects.save(new Project(input.name().trim(), input.description(), input.deadline(), input.type())));
+    public ProjectDtos.View create(ProjectDtos.Create input, Long userId) {
+        return ProjectDtos.View.from(save(new Project(input.name().trim(), input.description(), input.deadline(), input.type()), userId));
+    }
+    /** 만든 사람이 바로 볼 수 있도록 함께 등록한다. */
+    @Transactional
+    public Project save(Project project, Long userId) {
+        projects.save(project);
+        users.save(new ProjectUser(project, userId));
+        return project;
     }
     @Transactional
     public ProjectDtos.View update(Long id, ProjectDtos.Update input){

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-/** 로그인이 없으므로 "나"를 이 브라우저에만 기억한다. */
+/** 로그인 계정과 팀원은 아직 연결되어 있지 않아, 고른 팀원을 이 브라우저에만 기억한다. */
 export function useMe(projectId, members) {
     const key = `team-jjang:me:${projectId}`;
     const [stored, setStored] = useState(() => {

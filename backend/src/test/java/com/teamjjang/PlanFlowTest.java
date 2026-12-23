@@ -41,9 +41,11 @@ class PlanFlowTest {
 
     @AfterEach void resetClock() { clock.offset = Duration.ZERO; }
 
+    private static String token;
     private HttpResponse<String> send(String method, String path, Object body) throws Exception {
+        if (token == null) token = TestLogin.signUp(port, "plan_test");
         return client.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/projects" + path))
-                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + token).header("Content-Type", "application/json")
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
                 .build(), HttpResponse.BodyHandlers.ofString());
     }

@@ -1,5 +1,6 @@
 package com.teamjjang.plan;
 
+import com.teamjjang.auth.LoginInterceptor;
 import com.teamjjang.project.ProjectDtos;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -13,8 +14,8 @@ public class PlanController {
     private final PlanService service;
     public PlanController(PlanService service) { this.service = service; }
     @PostMapping("/setup")
-    public ResponseEntity<ProjectDtos.View> setup(@Valid @RequestBody PlanDtos.Setup input) {
-        var result = service.setup(input);
+    public ResponseEntity<ProjectDtos.View> setup(@Valid @RequestBody PlanDtos.Setup input, @RequestAttribute(LoginInterceptor.USER_ID) Long userId) {
+        var result = service.setup(input, userId);
         return ResponseEntity.created(URI.create("/api/projects/" + result.id())).body(result);
     }
     @PostMapping("/{projectId}/plan")

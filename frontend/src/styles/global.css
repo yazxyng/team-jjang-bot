@@ -165,7 +165,8 @@ input[type=range]::-moz-range-progress { height: 8px; border-radius: 9px; backgr
 input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--green); }
 .hours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 10px; }
 .links li { display: flex; align-items: center; justify-content: space-between; font-size: 14px; } .links .text-link { margin: 0; } .links .tag { margin-left: 6px; font-size: 11px; color: var(--green-text); font-weight: 700; }
-.link-form { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 12px; } .link-form select { margin: 0; }
+.link-form { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 12px; } .link-form select, .link-form input:not([type=radio], [type=checkbox], [type=range]) { margin: 0; }
+.invite .link-form { margin-top: 0; } .invite .muted { margin-top: 10px; font-size: 12px; }
 .check { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; } .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
 .log li { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; } .log li:first-child { border: 0; padding-top: 0; }
 .log strong { width: 42px; } .log time { color: var(--muted); font-size: 12px; }
