@@ -1,6 +1,9 @@
 package com.teamjjang.project;
 
 import com.teamjjang.common.*;
+import com.teamjjang.risk.RiskService;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -10,8 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class ProjectService {
     private final ProjectRepository projects;
-    public ProjectService(ProjectRepository projects) {
-        this.projects = projects;
+    private final RiskService risk;
+    private final Clock clock;
+    public ProjectService(ProjectRepository projects, RiskService risk, Clock clock) {
+        this.projects = projects; this.risk = risk; this.clock = clock;
     }
     public Project require(Long id) {
         return projects.findById(id).orElseThrow(() -> ApiException.notFound("프로젝트"));
@@ -33,8 +38,20 @@ public class ProjectService {
     }
     @Transactional
     public ProjectDtos.View update(Long id, ProjectDtos.Update input){
-        Project project=require(id);
+        Project project=lock(id);
         project.updateInfo(input.name().trim(), input.description().trim());
+        return ProjectDtos.View.from(project);
+    }
+    @Transactional
+    public ProjectDtos.View changeDeadline(Long id, ProjectDtos.ChangeDeadline input) {
+        Project project = lock(id);
+        if (input.deadline().isBefore(LocalDate.now(clock))) {
+            throw ApiException.badRequest("마감일은 오늘 또는 미래 날짜여야 합니다.");
+        }
+        if (!input.deadline().equals(project.getDeadline())) {
+            project.changeDeadline(input.deadline());
+            risk.record(id, "마감일 변경");
+        }
         return ProjectDtos.View.from(project);
     }
 

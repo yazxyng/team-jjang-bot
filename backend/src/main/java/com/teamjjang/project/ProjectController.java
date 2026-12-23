@@ -30,5 +30,9 @@ public class ProjectController {
     public ProjectDtos.View update(@PathVariable Long id, @Valid @RequestBody ProjectDtos.Update input){
         return service.update(id, input);
     }
+    @PatchMapping("/{id}/deadline")
+    public ProjectDtos.View changeDeadline(@PathVariable Long id, @Valid @RequestBody ProjectDtos.ChangeDeadline input) {
+        return service.changeDeadline(id, input);
+    }
 
 }
